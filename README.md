@@ -41,7 +41,7 @@ Layihənin Əsas İstiqamətləri
 * `*.rds` — Təmizlənmiş və analizə hazır vəziyyətə gətirilmiş data faylları.
 
 ---
-Synthea Hospital - Interaktiv Analitik Hesabat (https://Shohlatt.github.io/Synthe_Hospital/Yekun_Layihə.html)
+Synthea Hospital - Interaktiv Analitik Hesabat (https://Shohlatt.github.io/Synthe-Hospital/Yekun_Layihə.html)
 
 Müəllif
 * **Şöhlət Əliyev**
