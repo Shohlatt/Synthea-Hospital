@@ -1,0 +1,1152 @@
+---
+title: "Yekun Layihə"
+subtitle: "Synthea Hospital"
+author: "Shohlat"
+date: "`r Sys.Date()`"
+output:   
+  html_document:
+      toc: true
+      toc_float: true
+      self_contained: true
+---
+
+<script>
+   $(document).ready(function() {
+     $head = $('#header');
+     $head.prepend('<img src=\"https://www.aztu.edu.az/sub_site/assets/dist/img/logo-footerr.png\" style=\"float: right;width: 300px;\"/>')
+   });
+</script>
+
+
+
+
+
+
+``` {r  setup, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+library(data.table)
+library(dplyr)
+library(ggplot2)
+library(utils)
+library(readxl)
+library(xlsx)
+library(plotly)
+library(DT)
+library(mailR)
+library(stringr)
+library(RMariaDB)
+library(janitor)
+library(plotly)
+library(magick)
+library(scales)
+
+enc=readRDS("C:/Users/mrsoh/OneDrive/Desktop/Yekun Layihə/encounters.rds")
+
+d_pat=readRDS("death_pat.rds")
+
+enc_death=readRDS("Sertifikat_olum.rds")
+
+na_sebebler=readRDS("na_sebebler.rds")
+
+il_obs=readRDS("trend_data.rds")
+
+cins_muraciet=readRDS("cins_muraciet.rds")
+
+eth_muraciet=readRDS("eth_muraciet.rds")
+
+irq_muraciet=readRDS("irq_muraciet.rds")
+
+overdose=readRDS("overdose_clean.rds")
+
+olum_musahide=readRDS("olum_sebeb.rds")
+
+olumden_sonra=readRDS("olumden_sonra.rds")
+
+en_cox_musahide=readRDS("en_cox_musahide.rds")
+
+en_cox_muraciet=readRDS("en_cox_muraciet.rds")
+
+musahide_chox_pasiyent=readRDS("musahide_sayi.rds")
+
+musahide_eyni_gun_sebeb=readRDS("musahide_eyni_gun_sebeb.rds")
+
+olum_yasina_tesir=readRDS("olum_yasina_tesir.rds")
+
+yatish_analiz=readRDS("yatish_analiz.rds")
+
+ceki_tezyiq=readRDS("ceki_tezyiq.rds")
+
+
+
+```
+
+
+## 1. Deskriptiv təhlil
+
+
+### 1.1 Cədvəllər haqqında ilkin məlumat
+
+
+> Bizim baxdığımız məlumatlar Synthea Hospital a məxsus səhiyyə məlumatlarından ibarətdir. Bu məlumatlarda pasiyentlər, onların qeydə alınmış müraciətləri və həmin müraciətlər əsasında aparılmış tibbi müşahidələr öz əksini tapmışdır.İlkin xammal məlumatlarında 3 müxtəlif cədvəldə  Pasiyentlərə aid doğum tarixi, cins, ailə vəziyyəti, etnik mənsubiyyət, doğulduğu yer və ünvan kimi sahələr,pasiyentin müraciət tarixi, müraciət növü və səbəbi ilə bağlı məlumatlar və müraciət zamanı ölçülən tibbi göstəricilər  məsələn boy, çəki, bədən kütlə indeksi və digər klinik ölçülər qeyd olunmuşdur
+
+
+### 1.2 Statistik xülasə
+
+
+``` {r  summary_1, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+summary_pat=image_read("C:/Users/mrsoh/OneDrive/Pictures/Screenshots/summary pat.png")
+
+print(summary_pat)
+
+```
+
+  Pasiyentlər cədvəlində  132.607 unikal İD məlumatı vardır, bu o deməkdir ki, hər bir sətr bir fərdi xəstəyə aiddir.
+  Pasiyentlərin qeyd olunduğu cədvəldə qeydiyyata düşmüş ən yaşlı xəstə 1906-06-01 tarixində, ən gənc pasiyent isə 2017-05-30 tarixində anadan olmuşdur. Pasiyentlərin 50%-i 1967-06-30 tarixindən daha sonra doğulmuş insanlardır. Ölüm tarixlərinə nəzər yetirdikdə qeydə alınmış ən tez ölüm tarixi 1907-03-31 , ən son qeydə alınmış ölüm tarixi isə 2017-05-24-dür. Ölüm tarixi sütununda 99,533 boş dəyər aşkar edilmişdir. Bu dəyərlərin ya hələ həyatda olan fərdlərə aid olduğu, ya da müvafiq məlumatın toplanmadığı ehtimal edilir. Hər iki halda həmin qeydlər analizdən çıxarılmamış, ümumi məlumatda öz əksini tapmışdır.   
+  
+  
+ Pasiyentlər cədvəlinin ilkin vizual yoxlanması zamanı Ad, soyad və qızlıq soyad  sütunlarında (First,Last,Maiden) dəyərlərin içərisində rəqəmlərin mövcud olduğu aşkar edilmişdir.
+ 
+ Sürücülük vəsiqəsi və pasport (Drivers,Passport) sütunlarında həm boş dəyərlər, həm də false kimi məntiqi olmayan qeydlər aşkar edilmişdir.
+ 
+ Ailə vəziyyəti sütununda (Marital) M və S dəyərləri müşahidə edilmişdir. Bu dəyərlərin müvafiq olaraq "evli" və "subay" mənalarını ifadə etdiyi ehtimal edilir. Bununla belə, çox sayda boş qeyd mövcuddur.
+ 
+
+``` {r  summary_2, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+summary_obs=image_read("C:/Users/mrsoh/OneDrive/Pictures/Screenshots/summary obs.png")
+
+print(summary_obs)
+
+```
+
+
+ Müşahidələr cədvəlində 5.383.318 tibbi müşahidə qeydi yer alır. Bu müşahidələr 63 unikal tibbi kod üzrə qruplaşdırılmışdır, yəni hər bir sətr müəyyən bir kod növünə aid olan ayrıca müşahidəni ifadə edir.Tibbi Müşahidələrə aid məlumatlara baxdiqda xəstəxana tarixində ilk müşahidənin 1913-03-29 tarixində son müşahidənin isə 2017-05-24 tarixində edildiyi müəyyən olunmuşdur. Aparılan müşahidələrin 50%-i 2013-11-30 tarixindən sonraya təsadüf edir. 
+
+
+Müşahidələr cədvəli yalnız klinik ölçmələri deyil, eyni zamanda sosial, funksional və davranış göstəricilərini də əhatə edən çoxşaxəli tibbi məlumatı təmsil edir.Bu müşahidələr məzmununa görə aşağıdakı qruplara ayrılır:
+
+Antropometrik və vital göstəricilər — boy, çəki, bədən kütlə indeksi, sistollik və diastolik qan təzyiqi, bədən temperaturu kimi əsas fizioloji ölçmələri əhatə edir.
+
+Laborator müayinələr — qlükoza, kreatinin, kalium, natrium, xlorid, kalsium, azot, karbon qazı, hemoglobin A1c, mikroalbumin/kreatinin nisbəti, ümumi xolesterin, trigliseridlər, aşağı və yüksək sıxlıqlı lipoprotein xolesterini kimi qan və sidik analiz göstəricilərini əhatə edir.
+
+Allergiya testləri — fındıq, qoz, balıq, karides, buğda, yumurta ağı, soya, inək südü, ağ palıd, adi ambroziya, pişik tükü, ev tozu, göbələk və bal arısına qarşı IgE anticisim səviyyələrini əks etdirir.
+
+Xəstəlik diaqnozları — insult, miokard infarktı, ürək dayanması, xroniki obstruktiv bronxit, ağciyər amfizeması, kiçik və qeyri-kiçik hüceyrəli ağciyər xərçəngi, Аlzaymer xəstəliyi, pnevmoniya, ekzema, son mərhələ böyrək xəstəliyi, dərman həddindən artıq qəbulu və digər klinik diaqnozları əhatə edir.
+
+Sosial və davranış qiymətləndirmələri — tibbi sığorta ilə əhatə olunma, mənzil vəziyyəti, istismar statusu, cinsi yönüm, HİV statusu və xəstəxanaya yatma tarixi kimi sosial determinantları əks etdirir.
+
+Funksional testlər — FEV1/FVC (tənəffüs funksiyası), MMSE (koqnitiv qiymətləndirmə), DXA T-skoru (sümük sıxlığı), kolonoskopiya nəticələri və bağırsaq qanaxması testi bu qrupa daxildir.
+
+Müşahidələr cədvəlində klinik ölçmələrlə yanaşı, sosial xarakterli anket sualları da mövcuddur — məsələn, tibbi sığorta ilə əhatə olunub-olunmadığına dair sorğular.
+
+
+
+
+``` {r  summary_3, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+summary_enc=image_read("C:/Users/mrsoh/OneDrive/Pictures/Screenshots/summary enc.png")
+
+print(summary_enc)
+
+
+```
+
+Müraciətlər cədvəlində 1.263.669 qeyd mövcuddur; hər bir sətr xəstənin tibbi sistemə ayrıca müraciətini təmsil edir.
+Xəstəxanaya edilən qeydə alınmış ilk müraciət 1913-03-29 son müraciət isə 2017-05-24 cü il tarixindədir.Müraciətlərin 50%-i 2013-09-14 tarixindən sonra edilmişdir. Tarixlərin bucür paylanması əvvəlki dövrə aid müraciət məlumatlarının kifayət qədər dolğun olmaması və sistemləşdirilməməsi səbəbindən ola biləcəyi düşünülür. Müraciətlərə aid məlumatlarda müraciətlərin səbəbini göstərən sütunda 907.763 boş dəyər mövcuddur.  Bu onu göstərir ki,ya bu müraciətlər haqqında məlumatlar dolğun şəkildə verilməmişdir ya da  Bu dəyərlərin müəyyən müraciətlər üçün məsələn profilaktik yoxlama və ya rutin müayinə kimi — xüsusi səbəb kodunun qeyd edilməməsindən qaynaqlandığı ehtimal edilir. Dolu qeydlər isə özündən sonraki sütunda həmin müraciətin açıqlaması verilmişdir.
+
+ Yuxarıda sadalanan problemlər aşkar edilmiş, zəruri hallarda təmizləmə aparılmış, digər hallarda isə qeydlər analizdən çıxarılmadan saxlanılmışdır.
+
+
+### 1.3 Pasiyent Xüsusiyyətlərinin Təhlili və ümumi Xarakteristikası
+
+Cədvəllərdəki kateqorik dəyərlərin neçə dəfə təkrarlandığını görmək üçün tezlik cədvəllərinə baxılır.
+
+
+
+``` {r  tezlik_1, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+tezlik_cedvel=image_read("C:/Users/mrsoh/OneDrive/Pictures/Screenshots/tezlik cedvel.png")
+
+print(tezlik_cedvel)
+
+
+```
+
+
+
+``` {r  cins_bolgu, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+cins_bolgu=image_read("C:/Users/mrsoh/OneDrive/Pictures/Screenshots/cins_bolgu.png")
+
+print(cins_bolgu)
+
+
+```
+
+Cins üzrə bölgü:  66.083 qadın (%49,8) və 66.524 kişi (%50,2) pasiyent mövcuddur. Cins bölgüsü demək olar ki, bərabər paylanmışdır.
+
+
+``` {r irq_bolgu, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+irq_bolgu=image_read("C:/Users/mrsoh/OneDrive/Pictures/Screenshots/irq_bolgu.png")
+
+print(irq_bolgu)
+
+
+```
+
+Irq üzrə bölgü: Pasiyentlərin böyük əksəriyyəti — 102.615 nəfər (%77,4) — ağdərili irqə mənsubdur. Bunu hispanic (12.806, %9,7), qaradərili (9.526, %7,2) və asiyalı (7.648, %5,8) irqlər izləyir. Yerli amerikalılar (native) isə cəmi 12 nəfərlə ən az təmsil olunan qrupdur.
+
+
+
+
+``` {r  Aile_veziyyet, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+Aile_veziyyet=image_read("C:/Users/mrsoh/OneDrive/Pictures/Screenshots/Aile_veziyyet.png")
+
+print(Aile_veziyyet)
+
+
+```
+
+
+Ailə vəziyyəti üzrə bölgü: Pasiyentlərin 75.847 nəfəri (%57,2) evli, 19.162 nəfəri (%14,4)  subay, 37.598 nəfəri (%28,4) isə boşanmış və ya dul kateqoriyasına aiddir.
+
+
+
+``` {r  etnik_mense, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+etnik_mense=image_read("C:/Users/mrsoh/OneDrive/Pictures/Screenshots/etnik_mense.png")
+
+print(etnik_mense)
+
+
+```
+
+
+Etnik mənşə üzrə bölgü: Ən çox təmsil olunan etnik qruplar İrland (27.453), İtalyan (16.702), İngilis (13.078)  mənşəlilərdir. Cəmi 21 müxtəlif etnik qrup müəyyən edilmişdir.
+
+
+
+### 1.4 Yaş qruplarına əsasən körpə və uşaq ölümlərinin təhlili
+
+
+
+``` {r  death_pat, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+summary(d_pat$DEATH_AGE)
+
+
+```
+
+Statistik xülasədən aydın olurki, orta ölüm yaşı 57-dir. Əlavə olaraq minimum ölüm yaşı 0 maksimum isə 100 yaşdır. Ölüm yaşının 0 olmağı  ölənin yeni doğulmuş oldugunu göstərir. 
+
+
+
+``` {r  death_pat2, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+
+
+d_pat=d_pat %>% mutate(DEATH_AGE_CAT=case_when(
+  
+  DEATH_AGE>=0 & DEATH_AGE<1 ~ "Körpə",
+  DEATH_AGE>=1 & DEATH_AGE<14 ~ "Uşaq",
+  DEATH_AGE>=14 & DEATH_AGE<20 ~ "Yeniyetmə",
+  DEATH_AGE >= 20 & DEATH_AGE < 45 ~ "Gənc",
+  DEATH_AGE >= 45 & DEATH_AGE < 65 ~ "Orta Yaş",
+  DEATH_AGE >= 65 ~ "Yaşlı",
+  TRUE ~ "Səhv"
+))
+
+
+
+table(d_pat$DEATH_AGE_CAT)
+
+
+```
+
+``` {r  death_pat.., warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+
+
+d_pat2=d_pat %>% group_by(CİNS=GENDER) %>% summarise(olum_sayi=length(DEATH_AGE_CAT))
+
+
+datatable(d_pat2)
+
+
+
+```
+
+
+Məlumatlarımıza əsasən 680 körpə, 690 uşaq,682 yeniyetmə ölümləri qeyd edilmişdir.Əlavə olaraq ölüm faktı qeydə alınan pasyentlərdən 15,201 nəfəri qadın,17,873 nəfəri isə kişidir.
+
+
+``` {r  death_pat3, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+d_pat3=d_pat %>% filter(DEATH_AGE_CAT %in% c("Körpə","Uşaq")) %>% group_by(İrq=RACE) %>% summarise(olum_say=length(DEATH_AGE_CAT))
+
+
+datatable(d_pat3)
+
+ggplotly(ggplot(d_pat3,aes(x = İrq,y = olum_say))+geom_col(fill="steelblue")+labs(title="Korpe ve usaq olumlerinin irq uzre sayi"))
+
+
+
+```
+
+Korpe ve usaq olumleri arasinda en genis yayilmiş irq ağdərili insanlardır(1064).
+
+
+``` {r  death_pat4, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+
+d_pat4=d_pat %>% filter(DEATH_AGE_CAT %in% c("Körpə","Uşaq")) %>% group_by(etnik_menshe=ETHNICITY) %>% summarise(olum_say=length(DEATH_AGE_CAT))
+
+datatable(d_pat4)
+
+
+ggplotly(ggplot(d_pat4,aes(x = etnik_menshe, y = olum_say))+geom_col(fill="steelblue")+labs(title="Korpe ve usaq olumlerinin etnik menshe uzre sayi")+theme(axis.text.x = element_text(angle = 45)))
+
+
+```
+
+
+Korpe ve usaq olumleri arasinda en genis yayilmiş etnik mənşə İrlandiyalı(271),İtaliyalı (170) və ingilis(140) uşaqlarıdır.
+
+
+### 1.5 Dünyasını dəyişən insanlar üçün ölüm kağızının alınmasının təhlili
+
+
+``` {r  death_certification, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+not_cert_sayi=enc_death %>% filter(!is.na(DEATHDATE) & is.na(DESCRIPTION)) %>% nrow()
+
+
+```
+
+Ölüm tarixi qeydə alınmış 33,074 pasiyent ilə müraciət cədvəlindəki ölüm şəhadətnaməsi üçün müraciət edən 14,171 pasiyentin məlumatları birləşdirilmişdir. Birləşmə nəticəsində əldə edilən cədvəldə 33,144 unikal  qeyd müşahidə edilmişdir. Bu rəqəmin 70 nəfər çox olması müraciət cədvəlində ölüm şəhadətnaməsi qeydi olan, lakin pasiyent cədvəlində ölüm tarixi qeyd edilməmiş 70 pasiyentin mövcudluğundan irəli gəlir.Belə bir uyğunsuzluq həmin 70 nəfərin qeydinin köhnə qeyd olması və kompyuterləşdirmə zamanı məlumat itkisinin olması ehtimal edilir.
+Birləşdirilmiş cədvəldə 19,005 boş dəyərlər aşkar edilmişdir. Bu dəyərlər ölüm tarixi qeydə alınmış, lakin müraciət cədvəlində ölüm şəhadətnaməsinə aid qeydi olmayan pasiyentlərə aiddir
+
+
+
+### 1.6 Müraciətlərin ümumi  Təhlili  və Xarakteristikası:Qeyd olunmayan müraciət səbəbləri
+
+Müraciətlərin səbəbləri məlumat həddində bəzi sütunların boş olduğu aşkar edilmişdir.
+
+
+``` {r  na_reason, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+datatable(na_sebebler)
+
+
+```
+Müraciət səbəbi qeyd olunmayan (NA) halların əksəriyyəti rutin yoxlamalar, ölüm qeydiyyatı və ümumi konsultasiyalardan ibarətdir. Bu, datada xəta deyil, müraciətin spesifik diaqnostik səbəbinin olmamasından qaynaqlanan inzibati bir vəziyyətdir.Bu müraciətləri 3 əsas qrupa ayırmaq olar:
+
+> Profilaktik Müraciətlər: Pasiyentin cari xəstəliyi olmadan, vəziyyətini yoxlamaq məqsədilə etdiyi müraciətlərdir.
+
+Encounter for check-up (Profilaktik müayinə), Initial assessment (İlkin qiymətləndirmə).
+
+> İnzibati və Hüquqi Prosedurlar: 
+
+Death Certification (Ölüm faktının təsdiqi və qeydiyyatı).
+
+> Ümumi və İlkin Müayinələr: Konkret diaqnoz qoyulana qədər icra olunan ümumi baxışlar.
+
+Encounter for symptom (Simptom üzrə müraciət), Outpatient encounter (Ambulator görüş).
+
+
+### 1.7 Unikal Müraciətlər
+
+``` {r  ferqli_müraciet, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+muraciet_sayi <- enc %>%
+  group_by(DESCRIPTION) %>%
+  summarise(Say = n()) %>%
+  arrange(desc(Say))
+
+paylanma_muraciet=image_read("C:/Users/mrsoh/OneDrive/Pictures/Screenshots/Paylanma_muraciet.png")
+
+print(paylanma_muraciet)
+
+
+```
+
+Təqdim olunan siyahı müəssisədə göstərilən 28 fərqli tibbi müraciət kateqoriyasını əks etdirir. Bu məlumat həddi, sadə ambulator vizitlərdən ("Office Visit") mürəkkəb stasionar cərrahi qəbullara ("Thoracic surgery department") qədər geniş bir sahəni əhatə edir.
+
+Əsas Müşahidələr:
+
+Təkrarlanan Kateqoriyalar: Verilənlər bazasında bəzi kateqoriyaların (məs. Emergency room admission) həm kiçik, həm də böyük hərflərlə qeyd olunması məlumatların daxil edilməsi zamanı fərqli standartlardan istifadə edildiyini göstərir.
+
+Xidmət Sahələri: Bazada ixtisaslaşmış reabilitasiya, mamalıq, pediatriya (prenatal) və cərrahiyyə xidmətlərinin payı əhəmiyyətli yer tutur.
+
+Təcili və Planlı Yardım: Müraciətlərin bir hissəsi təcili halları (Emergency), digər hissəsi isə xroniki xəstəliklərin izlənməsini (Follow-up) əks etdirir ki, bu da müəssisənin həm kəskin, həm də profilaktik tibbi xidmət yükünü analiz etməyə imkan verir.
+
+
+
+
+### 1.8 Müşahidələrin ümumi  Təhlili və  Xarakteristikası: Müşahidələrin illər üzrə dəyişməsi
+
+
+``` {r  obs, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+datatable(il_obs)
+
+
+
+
+ggplotly(ggplot(il_obs, aes(x = year, y = count, group = 1)) +
+  geom_line(col = "darkgreen", size = 1) +
+  theme_minimal() +
+  scale_y_log10(labels = scales::label_comma()) + 
+  scale_x_continuous(breaks = seq(1910, 2025, by = 10)) + 
+  labs(
+    title = "İllər üzrə müsahide sayı",
+    x = "İl",
+    y = "Müraciət Sayı"))
+
+
+
+
+
+```
+
+2010-cu ildən etibarən müşahidə sayında kəskin artım müşahidə edilmişdir.2010-cu ildən əvvəl illik müşahidə sayı 289-410 aralığında olsa da, 2010-cu ildən sonra bu rəqəm 456.810-a qədər yüksəlmişdir — təxminən 1.000 dəfə artım. Bu hal anomaliya kimi qəbul edilmişdir.
+
+
+
+### 1.9 Müşahidələrin ümumi sayları
+
+
+``` {r  obs1, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+Musahide_say=image_read("C:/Users/mrsoh/OneDrive/Pictures/Screenshots/Musahide_novleri.png")
+
+print(Musahide_say)
+
+
+```
+
+
+Müşahidələr cədvəlində 63 unikal müşahidə növü üzrə ümumilikdə 5,383,318 qeyd mövcuddur. Müşahidə növlərinin sayına görə antropometrik göstəricilər — boy, çəki, sistollik və diastolik qan təzyiqi, bədən kütlə indeksi — 588,656 qeydlə ən çox ölçülən göstəricilər sırasında yer alır.
+Laborator müayinələr qrupunda hemoglobin A1c (316,248), qlükoza, kreatinin, kalsium, natrium, kalium, xlorid və karbon qazı (hər biri 158,124) kimi göstəricilər geniş əhatə dairəsinə malikdir. Xolesterin göstəriciləri — ümumi xolesterin, trigliseridlər, aşağı və yüksək sıxlıqlı lipoprotein xolesterini — hər biri 136,031 qeydlə təmsil olunmuşdur.
+Allergiya testləri qrupunda 14 müxtəlif allergen üzrə hər biri 5,077 qeyd mövcuddur. Sosial qiymətləndirmələr — istismar statusu, mənzil vəziyyəti, HİV statusu, cinsi yönüm, sığorta əhatəsi və xəstəxanaya yatma tarixi — hər biri 7,449 qeydlə təmsil olunmuşdur.
+Xəstəliklərə aid müşahidələr arasında ağciyərin qeyri-kiçikhüceyrəli xərçəngi (3,165), miokard infarktı (2,855), xroniki obstruktiv bronxit (2,019) və pulmonar emfizema (2,018) ən çox qeydə alınan diaqnozlar olmuşdur. Dərman dozasının həddindən artıq qəbulu (87) və xroniki böyrək çatışmazlığının son mərhələsi (79) isə ən az müşahidə edilən göstəricilər sırasında yer almışdır.
+
+
+
+### 1.10 Ən çox aparılan müşahidələr
+
+
+``` {r  obs_max, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE,fig.weight=8,fig.height=8}
+
+datatable(en_cox_musahide)
+
+ggplotly(ggplot(en_cox_musahide,aes(x=musahide,y=say))+geom_col(fill="darkred")+scale_y_log10(labels = scales::label_comma())+theme(axis.text.x = element_text(angle = 90))+labs(title="en chox aparilan musahideler",y="say",x="musahide"))
+
+
+
+```
+
+Müşahidələr cədvəlində ən çox qeydə alınan müşahidə növləri antropometrik və vital göstəricilərdir. Boy, çəki, diastolik və sistollik qan təzyiqi hər biri 588,656 qeydlə ən çox ölçülən göstəricilər sırasında birinci yerdə yer alır. Bu dörd göstəricinin eyni sayda olması təsadüfi deyildir — hər müraciətdə bu ölçmələrin eyni vaxtda aparıldığını göstərir.
+
+Bədən kütlə indeksi 518,213 qeydlə ikinci yerdə qərarlaşmışdır. Bu rəqəmin qan təzyiqi və boy-çəki ölçmələrindən az olması o deməkdir ki, bədən kütlə indeksi hər müraciətdə deyil, müəyyən müraciət növlərində ölçülmüşdür.
+
+Hemoglobin A1c 316,248 qeydlə üçüncü yerdə yer alır — bu, məlumatdakı pasiyentlərin əhəmiyyətli bir hissəsinin diabet və ya diabet riski baxımından izləndiyinə işarə edir.
+
+Kalsium, karbon qazı, xlorid, kreatinin hər biri 158,124 qeydlə tam eyni sayda qeydə alınmışdır. Bu göstəricilərin eyni sayda olması onların həmişə birlikdə — eyni laborator analiz paketi çərçivəsində — ölçüldüyünü göstərir.
+
+
+### 1.11 Ən çox edilən müraciətlər
+
+
+``` {r  enc_max, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE,fig.weight=8,fig.height=8}
+
+datatable(en_cox_muraciet)
+
+ggplotly(ggplot(en_cox_muraciet,aes(x=muraciet,y=say))+geom_col(fill="darkgreen")+scale_y_log10(labels = scales::label_comma())+theme(axis.text.x = element_text(angle = 90))+labs(title="en chox edilen muracietler",y="say",x="muraciet"))
+
+
+
+```
+
+
+Müraciətlər cədvəlində ən çox rast gəlinən müraciət növləri təhlil edilmişdir. Ambulatar müraciət 597,116 qeydlə birinci yerdə yer alır — bu, pasiyentlərin böyük əksəriyyətinin xəstəxanaya yatmadan həkim qəbuluna getdiyini göstərir. Bunu simptomla əlaqəli müraciət (199,518), ambulatar prosedur (91,515) və prenatal müayinə (61,816) izləyir.
+Profilaktik yoxlama məqsədilə müraciət 55,945 qeydlə beşinci yerdə qərarlaşmışdır. Bu, pasiyentlərin müəyyən hissəsinin xəstəlik olmadan da müntəzəm olaraq həkimə müraciət etdiyini göstərir.
+Təcili yardım müraciəti 47,176 qeydlə yeddinci yerdə yer alır. Xəstə müraciət proseduru (51,027) və problemlə əlaqəli müraciət (42,125) isə bu sırada öz yerini tutmuşdur.
+Narkotik asılılığı terapiyası 19,028 qeydlə doqquzuncu yerdə yer alır — bu, datasettəki pasiyentlərin əhəmiyyətli bir hissəsinin narkotik asılılığı problemi ilə üzləşdiyini göstərir. Astma izləmə müraciəti isə 15,851 qeydlə ilk onluğu bitirir.
+
+
+### 1.12 Cinsə görə xəstəxanaya müraciət sayı
+
+``` {r  gender, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+cins_muraciet=cins_muraciet %>% filter(!is.na(GENDER))
+
+setnames(cins_muraciet,"GENDER","cins")
+
+cins_muraciet$cins=gsub("F","Qadın",cins_muraciet$cins)
+
+cins_muraciet$cins=gsub("M","Kişi",cins_muraciet$cins)
+
+datatable(cins_muraciet)
+
+ggplotly(ggplot(cins_muraciet,aes(x = cins,y = muraciet_sayi))+geom_col(fill="steelblue")+labs(title="Cinsler uzre muracietlerin sayi")+scale_y_log10(labels = scales::label_comma()))
+
+
+```
+
+
+Dataların birləşdirilməsi zamanı bəzi köhnə və ya natamam qeydlər səbəbindən müraciətlərin 0.21%-ində cinsiyyət məlumatı əks olunmayıb. Analiz əsasən cinsiyyəti məlum olan 1.26 milyon qeyd üzərində aparılmışdır.Əldə edilmiş məlumatlara görə xəstəxanaya müraciət edən pasiyentlərin 716.068 nəfəri 56.6%-i qadınlar, 544981  nəfəri 43.1%- isə kişilərdir.
+
+
+### 1.13 İrqə görə xəstəxanaya müraciət sayı
+
+``` {r  race, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+
+irq_muraciet=irq_muraciet %>% filter(!is.na(RACE))
+
+setnames(irq_muraciet,"RACE","irq")
+
+
+datatable(irq_muraciet)
+
+ggplotly(ggplot(irq_muraciet,aes(x = irq,y = muraciet_sayi))+geom_col(fill="steelblue")+labs(title="İrqler uzre muracietlerin sayi")+scale_y_log10(labels = scales::label_comma()))
+
+
+```
+
+Müraciətlərin irqi mənsubiyyətə görə paylanması göstərir ki, xidmət alanların böyük əksəriyyəti (76.77%) ağ dərili pasiyentlərdir.
+İkinci ən böyük qrup Latın Amerikası (9.84%), üçüncü isə Qara dərililərin (7.38%) icmasıdır. Native (yerli amerikalı) kateqoriyasına aid müraciətlər isə ümumi statistikada minimal paya  malikdir. Bu paylanma, tibbi xidmətlərin əsasən müəyyən bir etnik qrupa fokuslandığını və ya regionun demoqrafik strukturunu əks etdirdiyini göstərir.
+
+
+### 1.14 Etnik mənşəyə görə xəstəxanaya müraciət sayı
+
+``` {r  eth, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+eth_muraciet=eth_muraciet %>% filter(!is.na(ETHNICITY))
+
+setnames(eth_muraciet,"ETHNICITY","etnik_menshe")
+
+
+datatable(eth_muraciet)
+
+ggplotly(ggplot(eth_muraciet,aes(x = etnik_menshe,y = muraciet_sayi))+geom_col(fill="steelblue")+labs(title="Etnik menshe uzre muracietlerin sayi")+scale_y_log10(labels = scales::label_comma())+theme(axis.text.x = element_text(angle = 45)))
+
+
+```
+
+Etnik mənşə üzrə müraciət sayının analizi göstərir ki, xəstəxana kontingenti olduqca müxtəlifdir, lakin Avropa mənşəli qruplar daha çoxdur.  Ən yüksək müraciət sayı irlandiyalı (20.20%) və italyan (12.66%) qruplarına aiddir. Onları ingilis (9.87%) və fransız (7.15%) izləyir. Bu paylanma regionun tarixi demoqrafik kökləri ilə birbaşa əlaqəlidir. Latın Amerikası qrupları arasında isə ən böyük paya puerto_rican (7.04%) malikdir.
+
+
+
+
+### 1.15 Overdose ilə qeydə alınmış pasiyentlərin cins üzrə paylanması
+
+``` {r  over_dose1, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+table(overdose$GENDER)
+
+
+ggplotly(ggplot(overdose,aes(x = GENDER))+geom_bar(fill="steelblue")+labs(title="Cins uzre over dose paylanmasi", y="say",x="cins"))
+
+```
+
+
+Drug overdose ilə qeydə alınmış 965 pasiyentin cinsə görə bölgüsünə baxıldıqda, qadınların (507 nəfər, %52,5) kişilərə (458 nəfər, %47,5) nisbətən bir qədər üstünlük təşkil etdiyi müəyyən edilmişdir. Bununla belə, iki qrup arasındakı fərq əhəmiyyətli deyildir və cins bölgüsünün demək olar ki, bərabər olduğu müşahidə edilir.
+
+
+### 1.16 Overdose ilə qeydə alınmış pasiyentlərin irq üzrə paylanması
+
+``` {r  over_dose2, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+table(overdose$RACE)
+
+
+ggplotly(ggplot(overdose,aes(x = RACE))+geom_bar(fill="seagreen")+labs(title="İrq uzre over dose paylanmasi", y="say",x="irq"))
+
+```
+Overdose ilə qeydə alınmış pasiyentlərin irqe görə bölgüsündə ağdərililərin (730 nəfər, %75,6) mütləq üstünlük təşkil etdiyi müşahidə edilmişdir. Bunu hispanic (105 nəfər, %10,9), qaradərili (73 nəfər, %7,6) və asiyalı (57 nəfər, %5,9) irqlər izləyir.
+
+
+### 1.17 Overdose ilə qeydə alınmış pasiyentlərin etnik mənşə üzrə paylanması
+
+``` {r  over_dose3, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+table(overdose$ETHNICITY)
+
+
+ggplotly(ggplot(overdose,aes(x = ETHNICITY))+geom_bar(fill="darkred")+labs(title="Etnik mense uzre over dose paylanmasi", y="say",x="Etnik_mense")+theme(axis.text.x=element_text(angle=45)))
+
+
+```
+
+Overdose ilə qeydə alınmış pasiyentlərin etnik mənşəyə görə bölgüsündə İrland mənşəli pasiyentlərin (200 nəfər, %20,7) birinci yerdə olduğu müşahidə edilmişdir. Bunu İtalyan (118 nəfər, %12,2), İngilis (95 nəfər, %9,8), Puerto Rikan (73 nəfər, %7,6) və Fransız (70 nəfər, %7,3) mənşəli pasiyentlər izləyir. Alman (55 nəfər, %5,7) və Çin (40 nəfər, %4,1) mənşəli qruplar orta səviyyədə təmsil olunmuşdur. Ən az təmsil olunan qruplar isə İsveç, Mərkəzi Amerika, Asiya-Hindistan ve Qərbi Hindistan mənşəli pasiyentlər olmuşdur.
+
+
+
+### 1.18 Ehtimal olunan ölüm səbəbləri
+
+``` {r  olum_sebeb, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+
+
+olume_sebeb_xestelikler=image_read("C:/Users/mrsoh/OneDrive/Pictures/Screenshots/olume_sebeb_xestelikler.png")
+
+print(olume_sebeb_xestelikler)
+
+olum_sebeb=olum_musahide %>% filter(!is.na(DESCRIPTION.y))
+
+
+
+
+```
+
+Ölüm şəhadətnaməsi üçün müraciət qeydlərinin müşahidələr cədvəli ilə uyğunluğu yoxlanılmış və  ümumulikdə 33144 dünyasini dəyişən insandan 11885 nəfərin  müşahidə qeydinin mövcud olduğu müəyyən edilmişdir. Qalanlar üçün isə müşahidə qeydi tapılmamışdır; bu, həmin müraciətlərin inzibati xarakter daşıdığını və ya datanın  natamamlığından qaynaqlandığını göstərə bilər. 
+
+Ehtimal olunan ölüm səbəbini tapmaq üçün, ölümdən əvvəlki son diaqnozu ölüm səbəbi kimi qəbul etmək tibbi analitikada geniş istifadə olunur.
+
+Ölən pasiyentlərin son müşahidə qeydlərinə əsasən ehtimal olunan ölüm səbəbləri təhlil edilmiş və ümumilikdə 12 əsas diaqnoz qrupu müəyyən edilmişdir.
+Nəticələr göstərir ki, ölüm səbəbləri arasında nevroloji, onkoloji, kardiovaskulyar və respirator xəstəliklər üstünlük təşkil edir.
+
+Nevroloji xəstəliklər qrupunda Altsheymer xəstəliyi(Alzheimer's disease) və erkən başlayan ailəvi Altsheymer xəstəliyi (Familial Alzheimer's diseas) yer alır.
+
+Onkoloji xəstəliklər qrupunda isə ağciyərin kiçikhüceyrəli karsinoması (Small cell carcinoma of lung)  və qeyri-kiçikhüceyrəli xərçəngi(Non-small cell lung canceer) müşahidə edilmişdir.
+
+Kardiovaskulyar xəstəliklər qrupunda miokard infarktı(Myocardial Infarction) və ürək dayanması(Cardiac Arrest) qeydə alınmışdır. 
+
+Respirator xəstəliklər qrupuna isə pnevmoniya (Pneumonia), pulmonar emfizema (Pulmonary emphysema), və xroniki obstruktiv bronxit (Chronic obstructive bronchitis) daxildir. 
+
+Bunlardan əlavə, insult (Stroke), xroniki böyrək çatışmazlığının son mərhələsi (End stage renal disease) və dərman və ya narkotik dozasının həddindən artıq qəbulu(Drug overdose) da ehtimal olunan ölüm səbəbləri arasında müəyyən edilmişdir.
+
+**Qeyd etmək lazımdır ki, bu diaqnozlar birbaşa ölüm səbəbi kimi qeyd edilməmiş, hər pasiyentin ölüm tarixindən əvvəlki son müşahidə qeydinə əsasən ehtimal olunan ölüm səbəbi kimi təyin edilmişdir.**
+
+
+### 1.19 Ölən insanların ən son müraciət etdiyi xəstəlik sayı
+
+``` {r  olum_sebeb_say, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+olume_sebeb_xestelikler_say=image_read("C:/Users/mrsoh/OneDrive/Pictures/Screenshots/sebeb_xestelik_say.png")
+
+print(olume_sebeb_xestelikler_say)
+
+
+```
+
+Təhlil nəticəsində ağciyərin qeyri-kiçikhüceyrəli xərçəngi 3,157 nəfərlə ən çox rast gəlinən ölüm səbəbi kimi birinci yerdə yer almışdır. Miokard infarktı 2,284 nəfərlə ikinci, pulmonar emfizema 1,636 nəfərlə üçüncü, xroniki obstruktiv bronxit isə 1,614 nəfərlə dördüncü yerdə qərarlaşmışdır.
+
+Ən az rast gəlinən ölüm səbəbləri dərma(və ya narkotik) dozasının həddindən artıq qəbulu (59 nəfər) və xroniki böyrək çatışmazlığının son mərhələsi (78 nəfər) olmuşdur. Qeyd etmək lazımdır ki, bu diaqnozlar hər pasiyentin ölüm tarixindən əvvəlki son müşahidə qeydinə əsasən ehtimal olunan ölüm səbəbi kimi təyin edilmişdir
+
+
+### 1.20 Uşaq ölümlərinin ehtimal olunan səbəbləri 
+
+``` {r  olum_usaq, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+usaq_olumu=olum_sebeb %>% filter(DEATH_AGE_CAT=="Uşaq") %>% select(NAME,BIRTHDATE,DEATHDATE,DEATH_AGE,DEATH_AGE_CAT,ETHNICITY,DATE_ENCOUNTER=DATE.x,REASON=DESCRIPTION.y)
+
+table(usaq_olumu$REASON)
+
+
+ggplotly(ggplot(usaq_olumu,aes(x = REASON))+geom_bar(fill="steelblue")+theme(axis.text.x=element_text(angle=90)))
+
+```
+
+
+Qeyd etmək lazımdır ki, uşaq ölümləri təhlil edilərkən yaş aralığı 1-13 götürülmüşdür.Ümumilikdə 183  Uşaq ölümünə səbəb olan iki xəstəlik müəyyən edilmişdir, Miokard infakti və ürək dayanması.
+
+
+
+
+
+
+``` {r  olum_usaq_irq, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+ggplotly(ggplot(usaq_olumu, aes(x = ETHNICITY, fill = REASON)) +
+  geom_bar(position = "stack") + 
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+  labs(title = "Etnik mense və Ölüm Səbəbi arasındakı əlaqə",
+       x = "Etnik mənsubiyyət",
+       y = "Ölüm Sayı",
+       fill = "Ölüm Səbəbi"))
+
+```
+1-13 yaş aralığında ölüm qeydə alınmış uşaqlar arasında miokard infarktı və ürək dayanması səbəbindən baş verən ölümlərin etnik mənsubiyyətə görə paylanması təhlil edilmişdir.
+Etnik bölgüyə görə İrland mənşəli uşaqlar 33 nəfərlə ən yüksək ölüm sayına malikdir. Bunu İtalyan (26 nəfər), İngilis (21 nəfər) və Fransız-Kanada (14 nəfər) mənşəli uşaqlar izləyir.
+
+
+
+### 1.21 Yeniyetmə və Gənc ölümlərinin ehtimal olunan səbəbləri 
+
+``` {r  olum_genc, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE,fig.width=12, fig.height=10}
+
+genc_olumu=olum_sebeb %>% filter(DEATH_AGE_CAT %in% c("Yeniyetmə","Gənc")) %>% select(NAME,BIRTHDATE,DEATHDATE,DEATH_AGE,DEATH_AGE_CAT,ETHNICITY,DATE_ENCOUNTER=DATE.x,REASON=DESCRIPTION.y)
+
+table(genc_olumu$REASON)
+
+
+ggplotly(ggplot(genc_olumu,aes(x = REASON))+geom_bar(fill="steelblue")+theme(axis.text.x=element_text(angle=90)))
+
+
+
+
+```
+
+Yeniyetmə və gənclər üçün ölüm səbəbləri müəyyən olunarkən yaş aralığı yeniyetmələr üçün 14-19, gənclər üçün 20-44 götürülmüşdür.Ümumilikdə bu yaş aralıqlarında 2380 ölüm faktı qeydə alınmışdır. Bu yaş qruplarında miokard infarktı 847 nəfərlə ən çox rast gəlinən ölüm səbəbi kimi birinci yerdə yer alır. Bunu xroniki obstruktiv bronxit (525 nəfər), pulmonar emfizema (547 nəfər), insult (217 nəfər) və ürək dayanması (216 nəfər) izləyir.
+
+
+Xroniki obstruktiv bronxit və pulmonar emfizema kimi respirator xəstəliklərin bu qədər erkən yaşda ölümə səbəb olması diqqət çəkicidir. Bu xəstəliklər adətən uzunmüddətli siqaret çəkmə və ya zərərli maddələrə məruz qalma ilə əlaqələndirilir
+
+
+Dərman dozasının həddindən artıq qəbulu (26 nəfər) bu yaş qrupunda da ölüm səbəbləri arasında yer almış, xroniki böyrək çatışmazlığının son mərhələsi isə cəmi 2 nəfərlə ən az rast gəlinən ölüm səbəbi olmuşdur. Ümumiyyətlə, bu yaş qruplarında kardiovaskulyar və respirator xəstəliklərin aparıcı ölüm səbəbləri olduğu müşahidə edilmişdir.
+
+
+``` {r  olum_genc_irq, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE, fig.width=12,fig.height=10}
+
+p=ggplot(genc_olumu, aes(x = ETHNICITY, fill = REASON)) +
+  geom_bar(position = "stack") + 
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1), 
+    legend.position = "bottom")+
+  labs(
+    title = "Etnik mense və Ölüm Səbəbi arasındakı əlaqə",
+    y = "Ölüm Sayı",
+    fill = "Ölüm Səbəbi"
+  )
+
+ggplotly(p) %>% layout(hovermode="x")
+
+```
+
+
+Yeniyetmə (14-19 yaş) və gənc (20-44 yaş) yaş qruplarında etnik mənsubiyyət üzrə ölüm səbəblərinin paylanması təhlil edilmişdir.
+
+Etnik bölgüyə görə İrland mənşəli gənclər bütün xəstəlik kateqoriyaları üzrə ən yüksək ölüm sayına malikdir. Xüsusilə miokard infarktı (195 nəfər), pulmonar emfizema (126 nəfər), xroniki obstruktiv bronxit (112 nəfər), insult (33 nəfər) və ürək dayanması (53 nəfər) üzrə İrland mənşəli gənclər birinci yerdə qərarlaşmışdır. Dərman dozasının həddindən artıq qəbulu səbəbindən ölüm halları da bu qrupda 10 nəfərlə ən yüksək göstəriciyə malikdir.
+
+
+Ən aşağı ölüm sayları isə Meksika mənşəli gənclərdə müşahidə edilmişdir. Bu qrupda ürək dayanması 4 nəfər, miokard infarktı 6 nəfər, pulmonar emfizema 7 nəfər, xroniki obstruktiv bronxit 13 nəfər və insult 2 nəfərlə qeydə alınmışdır. Xroniki böyrək çatışmazlığının son mərhələsi isə yalnız Fransız mənşəli 1 nəfərdə müşahidə edilərək bütün xəstəliklər arasında ən az rast gəlinən ölüm səbəbi olmuşdur.
+
+
+Qeyd etmək lazımdır ki, İrland mənşəli gənclərin ümumi datada say üstünlüyünə malik olduğu nəzərə alındıqda, yüksək ölüm sayı qismən bu üstünlükdən qaynaqlanmış ola bilər.
+
+
+
+### 1.22 Orta yaş insanların ölümlərinin ehtimal olunan səbəbləri 
+
+``` {r  olum_orta_yash, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE,fig.width=12, fig.height=10}
+
+orta_yas_olumu=olum_sebeb %>% filter(DEATH_AGE_CAT %in% "Orta Yaş") %>% select(NAME,BIRTHDATE,DEATHDATE,DEATH_AGE,DEATH_AGE_CAT,ETHNICITY,DATE_ENCOUNTER=DATE.x,REASON=DESCRIPTION.y)
+
+table(orta_yas_olumu$REASON)
+
+
+
+ggplotly(ggplot(orta_yas_olumu,aes(x = REASON))+geom_bar(fill="steelblue")+theme(axis.text.x=element_text(angle=90)))
+
+```
+
+Orta yaş (45-64 yaş) qrupunda ölümə səbəb olan xəstəliklər təhlil edilmişdir. Nəticələr göstərir ki, ağciyərin qeyri-kiçikhüceyrəli xərçəngi 3,018 nəfərlə bu yaş qrupunda ən çox rast gəlinən ölüm səbəbidir.Bu nəticə onkoloji xəstəliklərin orta yaşda xüsusilə təhlükəli olduğunu göstərir. Bunu miokard infarktı (854 nəfər), xroniki obstruktiv bronxit (853 nəfər) və pulmonar emfizema (848 nəfər) çox yaxın fərqlə izləyir. Xroniki böyrək çatışmazlığının son mərhələsi (29 nəfər) və dərman dozasının həddindən artıq qəbulu (23 nəfər) isə bu yaş qrupunda ən az rast gəlinən ölüm səbəbləri olmuşdur. Ümumiyyətlə, orta yaş qrupunda ağciyər xərçəngi, ürək-damar və respirator xəstəliklərin aparıcı ölüm səbəbləri olduğu müşahidə edilmişdir.
+
+
+
+
+``` {r  olum_orta_yash_irq, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE, fig.width=12, fig.height=10}
+
+a=ggplot(orta_yas_olumu, aes(x = ETHNICITY, fill = REASON)) +
+  geom_bar(position = "stack") + 
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1), 
+    legend.position = "bottom",
+    )+
+  labs(
+    title = "Etnik Mense və Ölüm Səbəbi arasındakı əlaqə",
+    y = "Ölüm Sayı",
+    fill = "Ölüm Səbəbi"
+  )
+
+ggplotly(a) %>% layout(hovermode="x")
+
+```
+
+Orta yaş (45-64 yaş) qrupunda ölüm hallarının etnik mənşəyə görə paylanmasına baxıldıqda, İrland mənşəli pasiyentlərin 1,348 nəfərlə mütləq üstünlük təşkil etdiyi müşahidə edilmişdir. Bunu İtalyan (929 nəfər), İngilis (652 nəfər). Ən az ölüm sayı isə Amerikan-Hindistan mənşəli pasiyentlərdə — cəmi 3 nəfər — qeydə alınmışdır.
+
+
+### 1.23 Yaşlı insanların ölümlərinin ehtimal olunan səbəbləri 
+
+``` {r  olum_yashli, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE,fig.width=12, fig.height=10}
+
+yashli_olumu=olum_sebeb %>% filter(DEATH_AGE_CAT %in% "Yaşlı") %>% select(NAME,BIRTHDATE,DEATHDATE,DEATH_AGE,DEATH_AGE_CAT,ETHNICITY,DATE_ENCOUNTER=DATE.x,REASON=DESCRIPTION.y)
+
+
+table(yashli_olumu$REASON)
+
+
+
+ggplotly(ggplot(yashli_olumu,aes(x = REASON))+geom_bar(fill="steelblue")+theme(axis.text.x=element_text(angle=90)))
+
+
+```
+Yaşlı (65+yaş) qrupunda ölümə səbəb olan xəstəliklər təhlil edilmişdir. Ölüm qeydiyyatı aparılmış ən yaşlı pasiyent 97 yaşda vəfat etmişdir.
+
+Bu yaş qrupunda miokard infarktı 431 nəfərlə ən çox rast gəlinən ölüm səbəbi kimi birinci yerdə yer alır. Bunu insult (318 nəfər), Altsheymer xəstəliyi (399 nəfər), xroniki obstruktiv bronxit (236 nəfər), pulmonar emfizema (241 nəfər) və pnevmoniya (279 nəfər) izləyir.
+
+
+Ağciyərin qeyri-kiçikhüceyrəli xərçəngi bu yaş qrupunda 139 nəfərlə orta yaş qrupuna (3,018 nəfər) nisbətən əhəmiyyətli dərəcədə aşağı göstəriciyə malikdir. Bu, xərçəngin orta yaşda daha çox ölümə səbəb olduğunu göstərir.
+
+
+Nevroloji xəstəliklər qrupunda Altsheymer xəstəliyi (399 nəfər) və erkən başlayan ailəvi Altsheymer xəstəliyi (92 nəfər) birlikdə 491 nəfər təşkil etmiş — bu, yaşlı qrupda nevroloji xəstəliklərin əhəmiyyətli ölüm səbəbinə çevrildiyini göstərir.
+
+
+Xroniki böyrək çatışmazlığının son mərhələsi (47 nəfər), ağciyərin kiçikhüceyrəli karsinoması (11 nəfər) və dərman dozasının həddindən artıq qəbulu (10 nəfər) isə bu yaş qrupunda ən az rast gəlinən ölüm səbəbləri olmuşdur. Ümumiyyətlə, yaşlı qrupda kardiovaskulya(ürək-damar)  və nevroloji xəstəliklərin önə çıxdığı, onkoloji xəstəliklərin isə orta yaş qrupuna nisbətən daha az təsirli olduğu müşahidə edilmişdir.
+
+``` {r  olum_yashli_irq, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE,fig.width=12, fig.height=10}
+
+b=ggplot(yashli_olumu, aes(x = ETHNICITY, fill = REASON)) +
+  geom_bar(position = "stack") + 
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1), 
+    legend.position = "bottom",
+    )+
+  labs(
+    title = "İrq və Ölüm Səbəbi arasındakı əlaqə",
+    y = "Ölüm Sayı",
+    fill = "Ölüm Səbəbi"
+  )
+
+ggplotly(b) %>% layout(hovermode="x")
+
+```
+
+
+
+Yaşlı (65-97 yaş) qrupunda etnik mənşə üzrə ölüm səbəblərinin paylanması təhlil edilmişdir. İrland mənşəli pasiyentlər 509 nəfərlə ən yüksək ümumi ölüm sayına malikdir. Bu qrupda Altsheymer xəstəliyi (77 nəfər) birinci yerdə yer alır. Bunu pnevmoniya (75 nəfər), pulmonar emfizema (51 nəfər), insult (67 nəfər), miokard infarktı (84 nəfər), xroniki obstruktiv bronxit (64 nəfər), ürək dayanması (32 nəfər) və ağciyərin qeyri-kiçikhüceyrəli xərçəngi (32 nəfər) izləyir. Xroniki böyrək çatışmazlığının son mərhələsi (6 nəfər) və dərman dozasının həddindən artıq qəbulu (4 nəfər) isə bu qrupda ən az rast gəlinən ölüm səbəbləri olmuşdur.
+
+
+İtalyan mənşəli pasiyentlər ikinci ən yüksək ölüm sayına malikdir. Bu qrupda miokard infarktı (53 nəfər) və Altsheymer xəstəliyi (50 nəfər) aparıcı ölüm səbəbləri olmuşdur. Bunu pnevmoniya (30 nəfər), pulmonar emfizema (34 nəfər) və xroniki obstruktiv bronxit (23 nəfər) izləyir.
+
+Meksika mənşəli pasiyentlərdə isə ölüm sayı əhəmiyyətli dərəcədə aşağıdır. Bu qrupda Altsheymer xəstəliyi (6 nəfər) ən çox rast gəlinən ölüm səbəbi olmuş, miokard infarktı, pulmonar emfizema, insult və pnevmoniya isə hər biri 2-4 nəfərlə qeydə alınmışdır.
+
+
+Ümumiyyətlə, yaşlı qrupda bütün etnik mənşələr üzrə Altsheymer xəstəliyi və miokard infarktının aparıcı ölüm səbəbləri olduğu müşahidə edilmişdir. Bu, yaşlı qrupda nevroloji və kardiovaskulyar xəstəliklərin dominant rol oynadığını təsdiqləyir.
+
+
+## 2. Anomaliyaların təhlili
+
+
+
+### 2.1 İllər üzrə müşahidə sayında kəskin artım
+
+``` {r  anomaliya_1, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+datatable(il_obs)
+
+
+ggplotly(ggplot(il_obs, aes(x = year, y = count)) +
+  geom_line(col = "darkgreen", size = 1) +
+  scale_y_log10(labels = scales::label_comma()) +
+  scale_x_continuous(
+    breaks = seq(1910, 2020, by = 10), 
+    minor_breaks = seq(1910, 2020, by = 5)
+  ) +
+  geom_vline(xintercept = 2010, linetype = "dashed", color = "red", alpha = 0.5) +
+  labs(
+    title = "İller uzre müsahide sayi",
+    x = "İl",
+    y = "Muraciet Sayi"
+  ) +
+  theme_minimal() +
+  theme(
+    panel.grid.minor = element_line(size = 0.2)
+  ))
+
+
+```
+
+
+
+Müşahidələr cədvəlinin illər üzrə təhlili zamanı 2010-cu ildə müşahidə sayında son dərəcə qeyri-adi bir artım aşkar edilmişdir. 1996-2009-cu illər arasında illik müşahidə sayı 289-410 aralığında sabit olmuşdur. Lakin 2010-cu ildə bu rəqəm birdən-birə 456.810-a, 2011-ci ildə 758.806-ya, 2012-ci ildə isə 762.882-yə yüksəlmişdir. Bu, əvvəlki illərlə müqayisədə təxminən 1000 dəfəlik artım deməkdir.
+
+Belə bir dəyişikliyin tibbi səbəblə izah edilməsi mümkün hesab edilmir. Xəstələrin sayı bir gecədə bu qədər arta bilməz. Buna görə bu artımın aşağıdakı səbəblərdən qaynaqlandığı ehtimal edilir: 
+
+2010-cu ildən etibarən məlumat toplama sisteminin dəyişdirilmiş olması, əvvəlki illərdə toplanmış məlumatların toplu şəkildə sistemə daxil edilməsi, yaxud məlumatların suni yaradılması səbəbindən bəzi illərin məlumatlarının süni şəkildə yaradılmış olması.
+Bu məlumatlara əsasən illər üzrə müqayisəli təhlil aparılarkən 2010-cu il və sonrasının əvvəlki illərlə birbaşa müqayisə edilməməsi tövsiyə edilir .
+
+
+### 2.2 Ölümdən sonra müraciət edən pasiyentlər
+
+``` {r  anomaliya_2, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+datatable(olumden_sonra)
+
+table(olumden_sonra$DESCRIPTION)
+
+anomaliya_2=olumden_sonra %>% filter(izah!="Death Certification")
+
+datatable(anomaliya_2)
+
+```
+
+Ölüm tarixi qeydə alınmış pasiyentlərin müraciət tarixləri yoxlanılmış və 115 pasiyentin ölüm tarixindən sonra müraciət qeydi olduğu aşkar edilmişdir. Bu, məntiqi baxımdan qeyri-mümkün bir vəziyyətdir və açıq şəkildə data keyfiyyəti probleminə işarə edir.
+Həmin 115 qeydin müraciət növü üzrə təhlili nəticəsində 110 nəfərin — yəni bu qrupun %95,7-sinin — ölüm şəhadətnaməsi müraciəti ilə əlaqəli olduğu müəyyən edilmişdir. Bu, həmin müraciətlərin inzibati baxımdan izah edilə biləcəyini göstərir — belə ki, ölüm şəhadətnaməsinin rəsmiləşdirilməsi prosesi ölüm tarixindən bir neçə gün sonra da davam edə bilər. 
+
+Qalan 5 nəfərin müraciəti isə ölüm şəhadətnaməsi ilə əlaqəli deyildir.
+
+Emergency Encounter (3): Ölmüş bir insan üçün 3 dəfə "Təcili görüş" qeydə alınıb.
+
+Encounter for symptom (1): Ölümdən sonra simptom müraciəti.
+
+Outpatient Encounter (1): Ölümdən sonra ambulator qəbul.
+
+
+### 2.3 Eyni müşahidənin təkrarı və Müşahidə növlərinin çoxluğu
+
+> Uzun müddət ərzində həddən artıq təkrar
+
+``` {r  anomaliya_3, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+datatable(musahide_chox_pasiyent) 
+
+```
+
+Müşahidələr cədvəlində bəzi pasiyentlər üçün sosial qiymətləndirmə müşahidələrinin — istismar statusu, HİV statusu, mənzil vəziyyəti, cinsi yönüm və sığorta əhatəsi kimi anket məlumatlarının — onlarla dəfə təkrarlandığı aşkar edilmişdir. Bu müşahidələr anket suallarıdır — yəni pasiyentə verilən sual-cavab qeydləridir. Bir pasiyentin HIV statusu və ya mənzil vəziyyəti 32 dəfə ayrıca qeydə alınması məntiqi deyildir. Real həyatda bu məlumatlar yalnız bir dəfə və ya ildə bir dəfə yenilənir.
+
+
+
+> Eyni gün və eyni səbəb təkrar qeyd
+
+``` {r  anomaliya_3.1, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+datatable(musahide_eyni_gun_sebeb) 
+
+```
+
+Bəzi  pasiyentlər üçün eyni gündə eyni müşahidə növünün — xüsusilə Hemoglobin A1c testinin — 4 dəfə təkrarlandığı müəyyən edilmişdir. Real tibbi praktikada bu test 3-6 ayda bir aparılır və eyni gündə dəfələrlə qeydə alınması məntiqsizdir. 
+
+
+### 2.4 Usaq ölümünün səbəbləri
+
+``` {r  anomaliya_4, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+ggplotly(ggplot(usaq_olumu,aes(x = REASON))+geom_bar(fill="steelblue")+theme(axis.text.x=element_text(angle=90)))
+
+
+```
+
+
+
+
+Uşaq yaş qrupunda (1-13 yaş) aparılan təhlil zamanı 152 uşağın miokard infarktı, 31 uşağın isə ürək dayanması səbəbindən həyatını itirdiyi müəyyən edilmişdir. Bu tapıntı ciddi anomaliya kimi qiymətləndirilir.
+
+Miokard infarktı — xalq arasında "ürək tutması" kimi tanınan bu xəstəlik — damarların illər ərzində yağ və kalsium yataqları ilə tıxanması nəticəsində baş verir. Bu proses onilliklər tələb edir və 1-13 yaş aralığında olan uşaqlarda demək olar ki, heç vaxt rast gəlinmir. 
+
+Eyni şəkildə, ürək dayanması da bu yaşda son dərəcə nadir haldır və adətən ağır anadangəlmə ürək qüsurları ilə əlaqəli olur.
+183 uşağın bu iki xəstəlikdən ölməsi real tibbi praktika baxımından qeyri-mümkün hesab edilir. 
+
+### 2.5 Yeniyetmə və gənclərin ölüm səbəbləri
+
+``` {r  anomaliya_5, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+ggplotly(ggplot(genc_olumu,aes(x = REASON))+geom_bar(fill="steelblue")+theme(axis.text.x=element_text(angle=90)))
+
+```
+
+Yeniyetmə (14-19 yaş) və gənc (20-44 yaş) yaş qruplarında ölüm səbəbləri təhlil edilərkən iki ciddi anomaliya aşkar edilmişdir.
+Birinci anomaliya xroniki obstruktiv bronxit (525 nəfər) və pulmonar emfizema (547 nəfər) ilə bağlıdır. Bu iki xəstəlik onilliklər boyu siqaret çəkmə və ya zərərli maddələrə uzun müddət məruz qalma nəticəsində inkişaf edir. Tibb elminin göstərdiyi üzrə bu xəstəliklər adətən 55-60 yaşdan yuxarı insanlarda ölümə səbəb olur. 14-44 yaş aralığında bu xəstəliklərdən 1,072 nəfərin həyatını itirməsi real tibbi praktikada izah edilməsi çətin olan bir tapıntıdır.
+İkinci anomaliya miokard infarktı ilə bağlıdır. Bu yaş qrupunda 847 nəfərin miokard infarktından ölməsi qeydə alınmışdır. Miokard infarktı damarların illər ərzində tıxanması nəticəsində baş verir və 44 yaşa qədər olan insanlarda bu dərəcədə yüksək ölüm sayı klinik baxımdan son dərəcə qeyri-adidir
+
+
+### 2.6 Boy çəki indeksinin sayı
+
+``` {r  anomaliya_6, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+datatable(en_cox_musahide)
+
+```
+
+
+Bədən kütlə indeksi (518,213) — boy (588,656) və çəkidən (588,656) 70,443 azdır.Bədən kütlə indeksi = çəki / boy² düsturu ilə hesablanır. Yəni boy və çəki ölçüldüyü hər halda BKİ avtomatik hesablanmalıdır. Bu üç göstəricinin eyni sayda olması gözlənilirdi — amma 70,443 fərq var.
+
+Boy və çəki ölçmələri 588,656 qeyd təşkil edərkən, bədən kütlə indeksi yalnız 518,213 qeyddə mövcuddur. Bu, 70,443 müşahidədə boy və çəki ölçülmüş, lakin bədən kütlə indeksinin hesablanmamış və ya qeydə alınmamış olduğunu göstərir. Riyazi baxımdan boy və çəki məlum olduqda bədən kütlə indeksinin avtomatik hesablanması gözlənilir — buna görə bu fərq anomaliya kimi qiymətləndirilə bilər.
+
+
+
+## 3. Proqnoz və Fərziyyələr
+
+
+### 3.1 Ölüm yaşına təsir edən faktorlar
+
+> Pasiyentlərin bədən çəkisi, qan təzyiqi, qlükoza və xolesterin səviyyələri ilə ölüm yaşı arasında əlaqə mövcuddur. Bu göstəricilərin normadan yuxarı olması ölüm yaşının azalmasına səbəb olur.
+
+``` {r  fərziyyə 1, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+
+model1=lm(DEATH_AGE~mean_weight+mean_tezyiq+mean_qlukoza+mean_l_xolestor,data=olum_yasina_tesir)
+
+summary(model1)
+
+cor(olum_yasina_tesir$DEATH_AGE,olum_yasina_tesir$mean_weight)
+
+```
+
+Tədqiqat çərçivəsində pasiyentlərin ölüm yaşına təsir edən bioloji faktorları müəyyən etmək məqsədilə çoxfaktorlu xətti reqressiya modeli (Multiple Linear Regression) qurulmuşdur. Modelə müstəqil dəyişənlər olaraq orta çəki, sistolik qan təzyiqi, qlükoza və LDL xolesterin göstəriciləri daxil edilmişdir.
+
+Qurulan modeldə R square 0.446 olaraq müəyyən edilmişdir. Bu göstərici ölüm yaşındakı dəyişkənliyin 44.6%-nin modelə daxil edilən faktorlar vasitəsilə izah olunduğunu göstərir. Tibbi verilənlər bazası üçün bu göstərici kifayət qədər yüksək proqnozlaşdırma qabiliyyəti hesab olunur. 
+
+Modelin p-dəyəri  nəticələrin statistik baxımdan tamamilə əhəmiyyətli olduğunu təsdiqləyir. Dəyişənlər arasında yalnız ortalama bədən çəkisi statistik baxımdan əhəmiyyətli təsir göstərmişdir (p<0.001). Nəticəyə görə bədən çəkisi hər 1 kq artdıqda pasiyentin ölüm yaşı ortalama 0.46 il azalır. Qan təzyiqi, qlükoza və aşağı sıxlıqlı lipoprotein xolesterinin ölüm yaşına təsiri isə bu modeldə statistik baxımdan əhəmiyyətli olmamışdır (p>0.05).
+
+Model sübut edir ki, bədən çəkisinin azaldılması ölüm yaşının artırılmasında ən effektiv faktordur. Risk qrupunda olan pasiyentlərin çəkisində hər 5 kq-lıq azalma, onların gözlənilən ömür uzunluğunu orta hesabla 2.3 il artıra biləcəyi proqnozlaşdırılır.
+
+Modelin R square göstəricisinin 44.6% olması o deməkdir ki, ölüm riskinin yarısına yaxını bu 4 faktorla izah olunur. Bu o deməkdir ki, yalnız çəki və əsas qan analizlərinin (qlükoza, LDL) müntəzəm monitorinqi vasitəsilə vaxtından əvvəl ölüm hallarının təxminən yarısını proqnozlaşdırmaq və qarşısını almaq mümkündür.
+
+
+
+
+``` {r  fərziyyə 1_chart, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+ggplot(olum_yasina_tesir, aes(x = mean_weight, y = DEATH_AGE)) +
+  geom_point(alpha = 0.4, color = "steelblue") + 
+  geom_smooth(method = "lm", color = "darkred", se = TRUE) + 
+  labs(title = "Çəki və Ölüm Yaşı Arasındakı Əlaqə",
+       subtitle = paste("R-Squared =", round(summary(model1)$r.squared, 3)),
+       x = "Orta Çəki (kq)",
+       y = "Ölüm Yaşı") +
+  theme_minimal()
+
+
+```
+
+> Mənfi Trend: Qrafikdəki qırmızı reqressiya xətti aydın şəkildə aşağıya doğru meyillidir. Bu, bədən çəkisi artdıqca ölüm yaşının şəkildə                  azaldığını (tərs mütənasiblik) vizual olaraq təsdiq edir.
+
+> Müşahidə Edilən Kənarlaşmalar: Qrafikin sol aşağı hissəsində (60-90 kq arası çəkidə, lakin 20-40 yaş arası ölüm) görünən nöqtələr diqqət                                   çəkir. Bu pasiyentlərin ölümü təhlil edilən faktorlardan asılı olmadığını göstərir.
+
+> Qrafik sübut edir ki, 120 kq və daha yuxarı çəkiyə malik pasiyentlərin böyük əksəriyyəti 60 yaş limitini keçməkdə çətinlik çəkir, 70-80 kq çəki aralığında olan pasiyentlərdə 80+ yaş göstəricisi daha sıxdır.
+
+
+
+
+### 3.2 Bioloji təsirlərin xəstəxanaya yatış sayına təsiri
+
+> Pasiyentlərin bioloji göstəricilərinin (çəki, şəkər, təzyiq) onların xəstəxanaya düşmə sayına təsiri yoxdur.
+
+``` {r  fərziyyə 2, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+yatish_analiz$mean_glucose[is.na(yatish_analiz$mean_glucose)] = median(yatish_analiz$mean_glucose, na.rm = TRUE)
+
+
+model2 <- lm(total_visits ~ mean_weight + mean_glucose + mean_systolic, data = yatish_analiz)
+
+summary(model2)
+
+
+```
+
+R square 0.0018. Bu nəticə göstərir ki, modelə daxil edilən faktorlar yatış sayındakı dəyişkənliyin yalnız 0.1%-ni izah edir. Praktiki olaraq, bu model yatış sayını proqnozlaşdırmaqda uğursuzdur.  Modeldəki bütün müstəqil dəyişənlərin (mean_weight, mean_glucose, mean_systolic) P-dəyərləri yüksəkdir: yəni, nə yüksək çəki, nə yüksək şəkər, nə də təzyiq bu datada xəstəxanaya yatış sayının artmasına birbaşa təsir etmir. bu modelin qurulması ilə demək olur ki, xəstəxana yüklənməsini (yatış sayını) rutin qan analizləri ilə əvvəlcədən görmək mümkün deyil. Yatışlar bioloji statusdan daha çox, anlıq tibbi ehtiyaclarla formalaşır.
+
+``` {r  fərziyyə 2_chart, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+ggplot(yatish_analiz, aes(x = mean_weight, y = total_visits)) +
+  geom_point(alpha = 0.3, color = "purple") +
+  geom_smooth(method = "lm", color = "black") +
+  labs(title = "Çəki və Yatış Sayı Arasındakı (Olmayan) Əlaqə",
+       subtitle = "R-Squared ≈ 0: Faktorlar arasında xətti asılılıq yoxdur",
+       x = "Orta Çəki",
+       y = "Xəstəxanada Yatış Sayı") +
+  theme_light()
+
+
+```
+
+### 3.3 Artıq çəki, Yüksək təzyiq
+
+> Təzyiqin artması çəkinin artması ilə əlaqəsi varmı?
+
+``` {r  fərziyyə 3, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+model3 = lm(mean_tezyiq ~ mean_weight, data = ceki_tezyiq)
+
+summary(model3)
+
+```
+
+
+Modelə əsasən, bədən çəkisinin hər 1 kq artımı sistolik təzyiqin orta hesabla 0.17 mmHg yüksəlməsi ilə nəticələnir .P dəyərinin həddindən çox kiçik olması  bu asılılığın təsadüfi olmadığını göstərir.Bədən çəkisi təzyiqdəki dəyişkənliyin təxminən 7%-ni təkbaşına izah edir. Bu, tibbi analiz üçün kifayət qədər yüksək göstəricidir, çünki təzyiqə təsir edən yüzlərlə digər faktor (genetika, qidalanma, yaş) mövcuddur.
+
+Bu analiz aşağıdakı proqnozları verməyə imkan verir:
+
+Əhalidə orta çəkinin azaldılması üzrə dövlət proqramları (məsələn, hər pasiyent üçün orta hesabla 5 kq çəki itkisi) xəstəxanaya müraciət edən xəstələrin sayını və kəskin ürək-damar hadisələrini sistemli şəkildə azalda bilər.
+Artıq çəkili pasiyent qrupları üçün kardiologiya və nefrologiya xidmətlərinin daha çox ayrılması məsləhət görülür.Analiz təsdiq edir ki, bədən çəkisi arterial təzyiqin formalaşmasında fundamental amildir. 107 mindən çox insanın datası göstərir ki, çəki idarəolunması təkcə estetik deyil, birbaşa ürək-damar sisteminin sabitliyini təmin edən kritik tibbi müdaxilədir.
+
+
+``` {r  fərziyyə 3_chart, warning=FALSE, message=FALSE, error=FALSE, include= TRUE, echo= FALSE}
+
+ggplotly(ggplot(ceki_tezyiq, aes(x = cut_width(mean_weight, 10), y = mean_tezyiq)) +
+  geom_boxplot(fill = "steelblue", outlier.shape = NA) +
+  coord_cartesian(ylim = c(90, 180)) +
+  labs(title = "Çəki Kateqoriyalarına Görə Təzyiqin Paylanması",
+       x = "Çəki Aralıqları (kq)",
+       y = "Sistolik Təzyiq (mmHg)") +
+  theme_light() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)))
+```
+
+Bu qrafik 107,181 pasiyentin bədən çəkisi ilə sistolik təzyiq arasındakı əlaqəni daha sadə və müqayisəli şəkildə izah edir. Burada hər bir qutu  müvafiq çəki aralığındakı minlərlə insanın təzyiq göstəricilərini təmsil edir.
+
+Ən kəskin artım məhz 55-85 kq aralıqda baş verir. Çəki 55 kq-dan 85 kq-a doğru qalxdıqca, həm qutuların , həm də medianın vizual olaraq yuxarı sürüşdüyü aydın görünür. Maraqlıdır ki, çəki 100 kq-ı keçdikdən sonra median təzyiq (orta xətt) demək olar ki, sabit qalır (~123 mmHg ətrafında). Lakin bu qruplarda qutuların yuxarı hissəsi (üst kvartillər) daha da uzanır. Bu o deməkdir ki, çəki artdıqca təzyiqi çox yüksək (160+) olan pasiyentlərin sayı artır, amma hamıda eyni reaksiya verilmir. Aşağı bığcıqlar (minimumlar) hələ də 100 mmHg ətrafındadır. Bu bizə deyir ki, hətta çox ağır çəkili insanlar arasında da  təzyiqi aşağı qala bilən pasiyentlər mövcuddur.
+
+## 4 Xülasə
+
+
+> Pasiyentlərin Ümumi Mənzərəsi
+
+İlk baxışda gördük ki, xəstəxanaya gələnlərin hamısı eyni deyil. Kimisi irqinə, kimisi yaşına, kimisi də yaşadığı mühitə görə fərqli xəstəliklərdən əziyyət çəkir. Məsələn, doza həddinin aşılması (overdose) kimi halların müəyyən qruplarda daha çox olması bizə deyir ki, səhiyyə yardımı hər kəsə eyni şablonla deyil, qrupların ehtiyacına görə fərqli göstərilməlidir.
+
+
+> Məlumatlardakı Qəribəliklər (Sistem Səhvləri)
+
+Datanı araşdıranda bəzi qəribə məlumatlar tapdıq: məsələn, sistemdə "ölmüş" kimi görünən adamın sonradan xəstəxanaya müraciət etməsi və ya eyni analizlərin dəfələrlə təkrar yazılması. Bu, bizə göstərdi ki, xəstəxananın qeydiyyat sistemi həmişə saat kimi dəqiq işləmir. Biz bu "səhv" hissələri təmizlədik ki, çıxardığımız nəticələr reallığı əks etdirsin.
+
+> Əsas Məsələ: Çəki, Təzyiq və Ömür
+
+Analizin ən can nöqtəsi bura idi. Üç vacib həqiqəti üzə çıxardıq:
+
+Artıq çəki ömrü qısaldır: Datadakı rəqəmlər açıq-aydın göstərir ki, çəkisi çox olan insanlar daha erkən yaşda dünyasını dəyişirlər. Bu, sadəcə bir təxmin deyil, 100 mindən çox insanın göstəricisidir.
+
+Çəki təzyiqi qaldırır: İnsan kökəldikcə təzyiqinin qalxması qaçılmazdır. Xüsusilə 85 kq-dan sonra bu təhlükə daha da böyüyür.
+
+Yatış paradoksu: Maraqlıdır ki, təzyiqi yüksək olan və ya çəkisi çox olan adamlar xəstəxanaya daha tez-tez gəlmirmişlər. Amma gəlməsələr belə, bu problemlər onların ömrünü "səssizcə" qısaldır. Yəni xəstəxanaya az getmək hələ tam sağlam olmaq demək deyil.
+
+
+Əgər biz insanların daha çox yaşamasını istəyiriksə, sadəcə onlar xəstələnib xəstəxanaya gələndə müalicə etməklə iş bitmir. Əsas gücü pasiyentlərin çəki nəzarətinə və təzyiqinin tənzimlənməsinə verməliyik. Çünki insanı xəstəxanaya salan səbəblər başqa olsa da, onu vaxtından tez həyatdan qoparan əsas səbəblər məhz bu bioloji göstəricilərdir.
+
+%>% 
